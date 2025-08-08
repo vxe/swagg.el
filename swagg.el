@@ -668,21 +668,34 @@ Also see `swagg-use-unique-buffer-per-request'."
 (defun swagg--generate-rest-block (def)
   "Generate rest block for DEF."
   (swagg--with-def def
-    (let ((req (swagg--req-builder)))
+    (let* ((req (swagg--req-builder))
+           (swagger (plist-get def :swagger))
+           (info (plist-get req :info))
+           (body (swagg--gen-body swagger info))
+           (has-json-body (and body 
+                               (not (s-blank? body))
+                               (let-alist info
+                                 (or .requestBody.content.application/json
+                                     (--find (s-matches? (or (alist-get 'in it) "") "body")
+                                             (alist-get 'parameters info))))))
+           (headers (plist-get req :headers))
+           ;; Add Content-Type: application/json if there's a JSON body and no Content-Type header exists
+           (final-headers (if (and has-json-body
+                                   (not (--find (string-match-p "^[Cc]ontent-[Tt]ype$" (car it)) headers)))
+                              (cons '("Content-Type" . "application/json") headers)
+                            headers)))
       (s-trim
        (concat
         (swagg--req-type req)
         " "
         (swagg--req-gen-url req)
-        (when-let* ((headers (plist-get req :headers)))
+        (when final-headers
           (concat "\n"
                   (s-join "\n"
                           (mapcar (-lambda ((key . val))
                                     (format "%s: %s" key val))
-                                  headers))))
-        (when-let* ((body (swagg--gen-body
-                           (plist-get def :swagger)
-                           (plist-get req :info))))
+                                  final-headers))))
+        (when (and body (not (s-blank? body)))
           (concat "\n\n" body)))))))
 
 (defun swagg--generate-js-fetch-call (def)
