@@ -777,6 +777,25 @@ Also see `swagg-fetch-lang' variable."
         (swagg-rest-block-postlude "\n#+end_src\n"))
     (swagg--write-block-to-swagg-buffer (swagg--generate-js-fetch-call definition) arg)))
 
+;;;###autoload
+(defun swagg-request-org-block (definition &optional arg)
+  "Select an endpoint from Swagger DEFINITION and create an org src block.
+When called interactively, you'll be prompted to select a
+definition from `swagg-definitions' first.
+
+After selecting a definition and an endpoint, you'll be prompted
+to enter all path parameters.  After that, a new (or already
+existing) `org-mode' buffer will open and your request will be
+inserted wrapped in an org src block with restclient and :results
+output parameters.
+
+If ARG is non-nil, then instead of inserting the request to a new
+buffer, simply insert it to current buffer."
+  (interactive (list (swagg--select-definition) current-prefix-arg))
+  (let ((swagg-rest-block-prelude "#+begin_src restclient :results output\n")
+        (swagg-rest-block-postlude "\n#+end_src\n"))
+    (swagg--write-block-to-swagg-buffer (swagg--generate-rest-block definition) arg)))
+
 ;;;; Interactive helpers
 
 (defun swagg--select-definition ()
